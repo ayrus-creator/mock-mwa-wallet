@@ -69,12 +69,13 @@ object EncryptionUseCase {
                 KeyProperties.PURPOSE_ENCRYPT or KeyProperties.PURPOSE_DECRYPT)
                 .setBlockModes(KeyProperties.BLOCK_MODE_CBC)
                 .setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_PKCS7)
-                .setUserAuthenticationRequired(true).apply {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                .apply {
+                    // Fork change: auth-bound only where UserAuthenticationUseCase can unlock it (API 30+,
+                    // secure lock screen); otherwise a plain keystore key, confirmed per request in the sheet.
+                    if (UserAuthenticationUseCase.available && Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                        setUserAuthenticationRequired(true)
                         setUserAuthenticationParameters(KEY_VALIDITY_SECONDS,
                             KeyProperties.AUTH_BIOMETRIC_STRONG or KeyProperties.AUTH_DEVICE_CREDENTIAL)
-                    } else {
-                        setUserAuthenticationValidityDurationSeconds(KEY_VALIDITY_SECONDS)
                     }
                 }
                 .build()).run { getSecretKey() }

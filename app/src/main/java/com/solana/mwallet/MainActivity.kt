@@ -27,6 +27,12 @@ class MainActivity : AppCompatActivity() {
         viewBinding.publicKeyText.text = getPublicKeyText()
 
         viewBinding.button.setOnClickListener {
+            if (!UserAuthenticationUseCase.available) {
+                Toast.makeText(applicationContext,
+                    "No authentication needed on this device: just approve each request in the wallet",
+                    Toast.LENGTH_LONG).show()
+                return@setOnClickListener
+            }
             UserAuthenticationUseCase.authenticate(this) { result , error ->
                 Toast.makeText(applicationContext,
                     result?.let { "Authentication succeeded!" }

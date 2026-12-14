@@ -8,10 +8,16 @@ import android.app.Application
 import com.solana.mwallet.data.Ed25519KeyRepository
 import com.solana.mwallet.endpoints.BlowfishConverterFactory
 import com.solana.mwallet.endpoints.BlowfishEndpoints
+import com.solana.mwallet.usecase.UserAuthenticationUseCase
 import okhttp3.OkHttpClient
 import retrofit2.Retrofit
 
 class MwalletApplication : Application() {
+    override fun onCreate() {
+        super.onCreate()
+        UserAuthenticationUseCase.init(this)
+    }
+
     val keyRepository: Ed25519KeyRepository by lazy {
         Ed25519KeyRepository(this)
     }
