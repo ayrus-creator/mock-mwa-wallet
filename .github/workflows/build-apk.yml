@@ -1,0 +1,49 @@
+name: Build debug APK
+
+# Builds the Mock MWA Wallet debug APK and publishes it as the "latest" release, so it can be
+# downloaded straight onto a phone:
+#   https://github.com/ayrus-creator/mock-mwa-wallet/releases/latest/download/mock-mwa-wallet-debug.apk
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # app/build.gradle reads local.properties unconditionally. No private key: the wallet
+      # generates its own random keypair on first launch.
+      - name: local.properties
+        run: |
+          echo "sdk.dir=$ANDROID_HOME" > local.properties
+          echo "walletName=Mock MWA Wallet" >> local.properties
+
+      - name: Build
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon :app:assembleDebug
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          APK=$(ls app/build/outputs/apk/debug/*.apk | head -1)
+          cp "$APK" mock-mwa-wallet-debug.apk
+          TAG="build-${GITHUB_RUN_NUMBER}"
+          gh release create "$TAG" mock-mwa-wallet-debug.apk \
+            --title "Mock MWA Wallet debug APK (build ${GITHUB_RUN_NUMBER})" \
+            --notes "Debug build of ${GITHUB_SHA}. Testing wallet only: never use with real funds. Signs partially-signed transactions without dropping existing signatures." \
+            --latest
